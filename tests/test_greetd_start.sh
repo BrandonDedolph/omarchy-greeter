@@ -50,10 +50,11 @@ command = "${1:-/usr/share/omarchy/default/splash/greeter $me}"
 user = "$me"
 T
 }
-# Each start is counted; most checks here are about a single start.
+# Each start is counted; most checks here are about a single start. A stand-in
+# for agreety too (`true`), which CI does not have.
 start() { rm -f "$run/starts" "$run/boot-pass-tried" "$run/fell-back"; again "$@"; }
 again() {
-  env OMARCHY_GREETER_SYSTEMCTL="$TMP/systemctl" OMARCHY_GREETER_GREETD="$TMP/greetd" OMARCHY_GREETER_GREETD_STOCK="$TMP/config.toml" \
+  env OMARCHY_GREETER_SYSTEMCTL="$TMP/systemctl" OMARCHY_GREETER_GREETD="$TMP/greetd" OMARCHY_GREETER_AGREETY="${OMARCHY_GREETER_AGREETY:-true}" OMARCHY_GREETER_GREETD_STOCK="$TMP/config.toml" \
     OMARCHY_GREETER_RUN="$run" OMARCHY_GREETER_LIB="$lib" OMARCHY_GREETER_STATE="$TMP/state" \
     OMARCHY_GREETER_CONF_FILE="$TMP/conf" OMARCHY_GREETER_GREETD_RUNFILE="$TMP/greetd.run" \
     "$REPO/lib/greetd-start" "$@" 2>/dev/null
