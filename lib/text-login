@@ -1,7 +1,8 @@
 #!/bin/bash
 # The last-resort login screen: a text sign-in on the console (greetd's
 # agreety), which lib/greetd-start starts when neither this login screen nor
-# Omarchy's own could start, five times in a minute. That means the graphics
+# Omarchy's own could start (greetd restarted within a minute of falling back
+# to Omarchy's). That means the graphics
 # are not coming up at all, most often because an update changed the graphics
 # driver and the computer has not restarted since. Without this, systemd would
 # give up on greetd and leave a blank screen.
