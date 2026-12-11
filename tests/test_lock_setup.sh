@@ -81,6 +81,26 @@ check_not "verify: still on the built-in lock" test -d "$clone"
 rm -f "$TMP/shell-up"
 run >/dev/null   # explicit setup clears the failure and rebuilds
 
+# --watch: checked again for the whole session, whenever the shell restarts.
+# A stand-in pgrep: shell 100 for its first four calls, then a new shell 200,
+# in which the lock does not load.
+cat > "$fake/pgrep" <<SH
+#!/bin/bash
+c=\$(( \$(cat "$TMP/pgrep-calls" 2>/dev/null || echo 0) + 1 )); echo \$c > "$TMP/pgrep-calls"
+if (( c <= 4 )); then echo 100; else rm -f "$TMP/clone-loads"; echo 200; fi
+SH
+chmod +x "$fake/pgrep"
+watch() { args=(--watch); setup timeout 60 env VERIFY_INTERVAL=0 WATCH_INTERVAL=0 OMARCHY_GREETER_LOCK_UI="$REPO/lock:$REPO/theme" OMARCHY_GREETER_PATCH="$REPO/lib/patch-lock.py"; }
+touch "$TMP/shell-up" "$TMP/clone-loads"; : > "$notes"; rm -f "$TMP/pgrep-calls"
+status=0; watch || status=$?
+equal "watch: a restarted shell whose lock does not load ends the watch" 1 "$status"
+check_not "watch: then the clone is removed" test -d "$clone"
+check "watch: and the built-in lock is back" grep -q "Omarchy's own lock screen is back" "$notes"
+check "watch: the first shell was checked and kept" test "$(cat "$TMP/pgrep-calls")" -ge 5
+check "watch: nothing to watch without our lock" watch
+rm -f "$fake/pgrep" "$TMP/shell-up" "$TMP/clone-loads"
+run >/dev/null
+
 # Package removal: clone gone, shell.json cleaned, its mode kept.
 printf '{"plugins":["omarchy.clock","%s.lock"],"disabledPlugins":["omarchy.lock"],"cloneSourceRestores":["%s.lock"]}\n' $me $me > "$home/.config/omarchy/shell.json"
 chmod 644 "$home/.config/omarchy/shell.json"
