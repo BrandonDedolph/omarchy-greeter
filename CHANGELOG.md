@@ -2,7 +2,7 @@
 
 What changed in each release, for the people using it. Newest first.
 
-## Unreleased
+## 2.1.1 (2026-12-11)
 
 Hardening, from a security review of the whole project.
 
