@@ -2,5 +2,9 @@
 Description=Watch %i's published look for the login screen
 
 [Path]
+# An account rewriting its look over and over: at most one check every few
+# seconds (the watcher then pauses rather than failing).
+TriggerLimitIntervalSec=30
+TriggerLimitBurst=10
 PathChanged=/var/lib/omarchy-greeter/%i
 Unit=omarchy-greeter-view@%i.service

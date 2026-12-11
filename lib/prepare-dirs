@@ -4,8 +4,9 @@
 #  1. gives every human account its own private folder under
 #     /var/lib/omarchy-greeter, where it publishes its look;
 #  2. publishes each account's look and display sizing (as that account, with
-#     omarchy-greeter-sync --offline), so the login screen shows every account
-#     the way it looks on its desktop, logged in this boot or not;
+#     omarchy-greeter-sync --offline, all at once and for at most a few
+#     seconds), so the login screen shows every account the way it looks on
+#     its desktop, logged in this boot or not;
 #  3. checks and copies each look into .view/<account> for the login screen
 #     (publish-view), and watches the folder for later changes.
 set -uo pipefail
@@ -14,7 +15,11 @@ install -d -m 755 -o root -g root "$ROOT"
 
 read -r uid_min uid_max < <(awk '/^UID_MIN/{a=$2} /^UID_MAX/{b=$2} END{print (a?a:1000), (b?b:60000)}' /etc/login.defs)
 
-accounts=()
+# How long the login screen waits at boot for each step below, in all.
+SYNC_WAIT=${OMARCHY_GREETER_SYNC_WAIT:-10}
+VIEW_WAIT=${OMARCHY_GREETER_VIEW_WAIT:-15}
+
+accounts=() syncs=()
 while IFS=: read -r name _ uid gid _ home shell; do
   (( uid >= uid_min && uid <= uid_max )) || continue
   [[ $shell == */nologin || $shell == */false ]] && continue
@@ -31,11 +36,19 @@ while IFS=: read -r name _ uid gid _ home shell; do
   accounts+=("$name")
 
   [[ -d $home ]] || continue
-  timeout 30 runuser -u "$name" -- env -i HOME="$home" USER="$name" LOGNAME="$name" \
-    PATH=/usr/local/bin:/usr/bin:/usr/share/omarchy/bin \
+  # As the account, all at once, and briefly: the login screen waits for
+  # this, and an account must not be able to hold it up for everyone (its
+  # previous look stays until it finishes). setpriv, not runuser: no PAM
+  # session, so nothing it starts escapes this service, which ends whatever
+  # is left when prepare-dirs exits.
+  timeout -k 2 "$SYNC_WAIT" setpriv --reuid="$uid" --regid="$gid" --init-groups --no-new-privs \
+    --inh-caps=-all --bounding-set=-all \
+    env -i HOME="$home" USER="$name" LOGNAME="$name" PATH=/usr/local/bin:/usr/bin:/usr/share/omarchy/bin \
     /usr/bin/omarchy-greeter-sync --offline < /dev/null ||
-    echo "prepare-dirs: could not publish $name's look"
+    echo "prepare-dirs: could not publish $name's look in time" &
+  syncs+=($!)
 done < <(getent passwd)
+(( ${#syncs[@]} )) && wait "${syncs[@]}"
 
 # Views of accounts that no longer exist.
 if [[ -d $ROOT/.view && ! -L $ROOT/.view ]]; then
@@ -46,8 +59,9 @@ if [[ -d $ROOT/.view && ! -L $ROOT/.view ]]; then
   done
 fi
 
-# Check every look in parallel, waiting at most a minute in all (a slow one
-# keeps its previous view and finishes in the background).
+# Check every look in parallel, waiting at most $VIEW_WAIT seconds in all (a
+# slow one keeps its previous view and finishes in the background, in its own
+# unit).
 (( ${#accounts[@]} )) || exit 0
 views=() paths=()
 for name in "${accounts[@]}"; do
@@ -55,4 +69,4 @@ for name in "${accounts[@]}"; do
   paths+=("omarchy-greeter-view@$name.path")
 done
 systemctl start --no-block "${paths[@]}"
-timeout 60 systemctl start "${views[@]}" || echo "prepare-dirs: some looks are still being checked"
+timeout "$VIEW_WAIT" systemctl start "${views[@]}" || echo "prepare-dirs: some looks are still being checked"

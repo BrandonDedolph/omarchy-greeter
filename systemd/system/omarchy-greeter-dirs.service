@@ -5,8 +5,30 @@ Before=display-manager.service
 
 [Service]
 Type=oneshot
-TimeoutStartSec=300
+# prepare-dirs waits only seconds for each step (an account must not hold up
+# the login screen); this is a last resort.
+TimeoutStartSec=60
 ExecStart=/usr/lib/omarchy-greeter/prepare-dirs
+# Root, and each account's own sync in turn (which reads that account's
+# home and writes its folder here): nothing else is written.
+ProtectSystem=strict
+ReadWritePaths=/var/lib/omarchy-greeter
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_SETUID CAP_SETGID CAP_SETPCAP CAP_KILL
 
 [Install]
 WantedBy=multi-user.target
