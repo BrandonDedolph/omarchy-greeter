@@ -4,9 +4,11 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-Type=oneshot
-ExecStart=/usr/bin/omarchy-greeter-lock-setup --verify
-TimeoutStartSec=300
+# For the whole session: the lock is checked again whenever the shell
+# restarts (a quick look at its processes every few seconds).
+Type=simple
+ExecStart=/usr/bin/omarchy-greeter-lock-setup --watch
+Nice=10
 
 [Install]
 WantedBy=graphical-session.target

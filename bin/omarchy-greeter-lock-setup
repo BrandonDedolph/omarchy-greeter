@@ -23,6 +23,8 @@
 #   omarchy-greeter-lock-setup --remove      go back to the built-in lock (and opt out)
 #   omarchy-greeter-lock-setup --verify      once the shell is up, check the lock answers;
 #                                            if not, put the built-in lock back
+#   omarchy-greeter-lock-setup --watch       the same, for the whole session: again
+#                                            whenever the shell restarts
 
 set -euo pipefail
 
@@ -110,11 +112,11 @@ wait_for() {
   for (( i = 0; i < tries; i++ )); do "$@" && return 0; sleep "${VERIFY_INTERVAL:-1}"; done
   return 1
 }
+# 0: the lock answers (or is not ours); 1: it did not, and the built-in lock
+# is back; 2: no shell to judge.
 verify() {
   ours || return 0
-  # No shell after a minute and a half: nothing to judge (the desktop did not
-  # start), and the next login checks again.
-  wait_for 90 omarchy-shell shell ping || return 0
+  wait_for 90 omarchy-shell shell ping || return 2
   wait_for 20 lock_answers && return 0
   logger -t omarchy-greeter "the multi-user lock did not load; going back to Omarchy's lock" 2>/dev/null || true
   mkdir -p "${FAILED%/*}" && stamp > "$FAILED"
@@ -130,8 +132,34 @@ verify() {
 }
 
 if [[ ${1:-} == --verify ]]; then
-  verify
-  exit $?
+  status=0
+  verify || status=$?
+  # No shell after a minute and a half: nothing to judge (the desktop did not
+  # start), and the next login checks again.
+  (( status == 2 )) && exit 0
+  exit $status
+fi
+
+# For the whole session: the shell can restart (omarchy restart shell, a
+# crash, an update) and load the lock afresh, and one that does not load
+# leaves nothing to lock the screen. So check again whenever the session's
+# shell is a new one, and once a shell slow to start is up at all.
+shell_pids() { { pgrep -u "$(id -u)" -x quickshell 2>/dev/null || true; } | sort -n | tr '\n' ' '; }
+if [[ ${1:-} == --watch ]]; then
+  checked=""
+  while ours; do
+    now=$(shell_pids)
+    if [[ -n $now && $now != "$checked" ]]; then
+      status=0
+      verify || status=$?
+      case $status in
+        0) checked=$(shell_pids) ;;
+        1) exit 1 ;;
+      esac
+    fi
+    sleep "${WATCH_INTERVAL:-15}"
+  done
+  exit 0
 fi
 
 if [[ ${1:-} == --remove ]]; then
