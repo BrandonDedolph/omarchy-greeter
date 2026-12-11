@@ -2,7 +2,7 @@
 
 What changed in each release, for the people using it. Newest first.
 
-## Unreleased
+## 2.1.0 (2026-12-10)
 
 - **No more blank screen when the graphics cannot start.** After an update
   that changes the graphics driver (NVIDIA's, say), signing out before
