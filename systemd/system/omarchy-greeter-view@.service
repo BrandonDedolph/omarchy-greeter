@@ -9,10 +9,14 @@ Type=oneshot
 ExecStart=/usr/lib/omarchy-greeter/publish-view %i
 TimeoutStartSec=300
 Nice=10
+# An account rewriting its files over and over must not keep root busy.
+CPUQuota=50%
+IOWeight=10
 MemoryMax=1G
 TasksMax=64
 # Root, but only for what it needs: read the account's folder, write the
-# view, chown to the login screen's group and drop to nobody for decoding.
+# view, chown to the login screen's group, drop to nobody for decoding and
+# end a decoder that runs too long (CAP_KILL: it is another user's process).
 ProtectSystem=strict
 ReadWritePaths=/var/lib/omarchy-greeter
 ProtectHome=yes
@@ -23,4 +27,18 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictAddressFamilies=AF_UNIX
-CapabilityBoundingSet=CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_SETUID CAP_SETGID CAP_SETPCAP
+CapabilityBoundingSet=CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_SETUID CAP_SETGID CAP_SETPCAP CAP_KILL
+NoNewPrivileges=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+# Decoders run as nobody: keep them off the system bus.
+InaccessiblePaths=-/run/dbus/system_bus_socket
