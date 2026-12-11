@@ -124,18 +124,20 @@ ShellRoot {
   readonly property real startedAt: Date.now()
 
   // A switch request (publish-view copies the account's own switch-to here),
-  // used only when made moments before this screen opened.
+  // used only when made moments before this screen opened, and only from the
+  // account that signed in last: the one signing out to switch. Any other
+  // account could otherwise pick who every login screen selects.
   function requestedUser() {
-    var best = "", bestStamp = 0
-    for (var i = 0; i < users.length; i++) {
-      var text = readFile(dataDir + "/" + users[i].name + "/switch-to").trim().split(" ")
-      var stamp = Number(text[0])
-      if (text.length !== 2 || !(stamp > 0)) continue
-      // Signing out can take a while when apps are slow to close.
-      if (stamp < startedAt / 1000 - 120 || stamp > Date.now() / 1000 + 2) continue
-      if (stamp > bestStamp) { bestStamp = stamp; best = text[1] }
-    }
-    return best
+    var last = String(lastUserFile.text() || "").trim()
+    var known = false
+    for (var i = 0; i < users.length; i++) if (users[i].name === last) known = true
+    if (!known) return ""
+    var text = readFile(dataDir + "/" + last + "/switch-to").trim().split(" ")
+    var stamp = Number(text[0])
+    if (text.length !== 2 || !(stamp > 0)) return ""
+    // Signing out can take a while when apps are slow to close.
+    if (stamp < startedAt / 1000 - 120 || stamp > Date.now() / 1000 + 2) return ""
+    return text[1]
   }
 
   function readFile(path) {
