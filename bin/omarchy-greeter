@@ -33,6 +33,9 @@
 # With no argument after a setting, prints its current value.
 
 set -euo pipefail
+# As root (through sudo or pkexec), only system programs: never ones found
+# through the PATH of whoever asked.
+if (( EUID == 0 )); then export PATH=/usr/bin; fi
 
 CONF=/etc/omarchy-greeter.conf
 # Tests read a sample config; never as root (root steps always use /etc).

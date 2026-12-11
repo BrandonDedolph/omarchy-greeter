@@ -18,7 +18,7 @@ die() { echo "omarchy-greeter install: $*" >&2; exit 1; }
 
 command -v pacman >/dev/null || die "this needs an Arch-based system (pacman)"
 [[ -d /usr/share/omarchy || -n ${OMARCHY_PATH:-} ]] || die "Omarchy does not seem to be installed"
-for tool in curl jq ssh-keygen bsdtar; do
+for tool in curl jq ssh-keygen bsdtar vercmp; do
   command -v "$tool" >/dev/null || die "missing $tool"
 done
 [[ $ALLOWED_SIGNERS == omarchy-greeter-release* ]] || die "this installer has no release key; download it from the releases page"
@@ -47,15 +47,47 @@ info=$(bsdtar -xOf "$file" .PKGINFO)
 [[ $(sed -n 's/^pkgname = //p' <<<"$info") == "omarchy-greeter" && $(sed -n 's/^pkgver = //p' <<<"$info") == "$version" ]] ||
   die "the signed package is not omarchy-greeter $version; not installing"
 echo "Signature verified."
+installed=$(pacman -Q omarchy-greeter 2>/dev/null | awk '{print $2}' || true)
+if [[ -n $installed ]] && (( $(vercmp "$version" "$installed") <= 0 )); then
+  echo "omarchy-greeter $installed is already installed (the latest release is $version)."
+  echo "Later updates come with omarchy update, or: omarchy-greeter update"
+  exit 0
+fi
+
+# As root, on root's own copy: verified again and installed from there, so
+# nothing can swap the file between the check and pacman, and never an
+# older version than the one installed.
+# shellcheck disable=SC2016  # expanded by the root shell, not here
+ROOT_STEP='
+set -euo pipefail
+PATH=/usr/bin
+die() { echo "omarchy-greeter install: $*" >&2; exit 1; }
+file=$1 sig=$2 want=$3 signers=$4
+dir=$(mktemp -d /var/cache/omarchy-greeter-install.XXXXXX 2>/dev/null || mktemp -d)
+trap '"'"'rm -rf "$dir"'"'"' EXIT
+chmod 700 "$dir"
+head -c $((50 * 1024 * 1024)) -- "$file" > "$dir/package.pkg.tar.zst"
+head -c 65536 -- "$sig" > "$dir/signature.sshsig"
+printf "%s\n" "$signers" > "$dir/allowed_signers"
+ssh-keygen -Y verify -f "$dir/allowed_signers" -I omarchy-greeter-release -n omarchy-greeter-release \
+  -s "$dir/signature.sshsig" < "$dir/package.pkg.tar.zst" >/dev/null 2>&1 || die "the package signature does not verify; not installing"
+info=$(bsdtar -xOf "$dir/package.pkg.tar.zst" .PKGINFO) || die "not a package"
+[[ $(sed -n "s/^pkgname = //p" <<<"$info") == omarchy-greeter && $(sed -n "s/^pkgver = //p" <<<"$info") == "$want" ]] ||
+  die "the signed package is not omarchy-greeter $want; not installing"
+installed=$(pacman -Q omarchy-greeter 2>/dev/null | awk "{print \$2}" || true)
+[[ -z $installed ]] || (( $(vercmp "$want" "$installed") > 0 )) || die "$want is not newer than $installed; not installing"
+pacman -U --noconfirm "$dir/package.pkg.tar.zst"
+'
+root_args=("$file" "$work/signature.sshsig" "$version" "$ALLOWED_SIGNERS")
 
 # The terminal, not the pipe this script arrived on, answers sudo. Without
 # a terminal (run from a launcher or another program), Omarchy's password
 # dialog asks instead.
 if (exec 3</dev/tty) 2>/dev/null; then
-  # shellcheck disable=SC2024
-  sudo pacman -U --noconfirm "$file" < /dev/tty
+  # shellcheck disable=SC2024  # the terminal answers sudo and pacman, as intended
+  sudo /usr/bin/bash -c "$ROOT_STEP" omarchy-greeter-install "${root_args[@]}" < /dev/tty
 elif command -v pkexec >/dev/null; then
-  pkexec pacman -U --noconfirm "$file"
+  pkexec /usr/bin/bash -c "$ROOT_STEP" omarchy-greeter-install "${root_args[@]}"
 else
   die "no terminal to ask for your password; run this in a terminal"
 fi
