@@ -9,6 +9,11 @@ What changed in each release, for the people using it. Newest first.
   restarting left the login screen and Omarchy's own unable to start, and
   then nothing at all on screen. Now a text sign-in comes up on the console
   instead: sign in and type `reboot`.
+- **Account names with a dot work.** A name like `sam.rivera` was skipped
+  everywhere: no folder under `/var/lib/omarchy-greeter`, so it never
+  appeared on the login or lock screen even though `omarchy-greeter user
+  list` showed it. Dots are allowed now; slashes and other unsafe characters
+  are still refused.
 - **Login Screen in the menu.** Setup > Login & Lock > Login Screen switches
   between this login screen and Omarchy's own (from the next reboot), and
   Login Screen and Video Login now say what changed in a notification.
