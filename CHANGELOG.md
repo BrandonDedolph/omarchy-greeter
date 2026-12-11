@@ -2,6 +2,26 @@
 
 What changed in each release, for the people using it. Newest first.
 
+## Unreleased
+
+Hardening, from a security review of the whole project.
+
+- **The lock is checked for the whole session.** If the desktop shell
+  restarts (`omarchy restart shell`, a crash, an update) and the multi-user
+  lock does not load in it, Omarchy's own lock comes back within seconds,
+  instead of nothing locking until the next login.
+- **No account can hold up the login screen at boot.** Each account's look
+  is now published all at once and for at most a few seconds (it keeps its
+  previous look if it takes longer), as that account but without opening a
+  login session, in a sandboxed service.
+- **Only the account that signs out picks who the login screen selects**,
+  so another account cannot make every login screen preselect someone.
+- **The installer** checks the package again as root on root's own copy
+  before installing it, and never installs an older version than the one
+  installed.
+- Looks are checked in a tighter sandbox, at most a few times in a row, with
+  limited CPU, and a decoder that runs too long is now really stopped.
+
 ## 2.1.0 (2026-12-10)
 
 - **No more blank screen when the graphics cannot start.** After an update

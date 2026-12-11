@@ -22,7 +22,11 @@ jobs:
           pacman -Syu --noconfirm --needed git make bash shellcheck python lua luajit jq \
             imagemagick ffmpeg openssh util-linux qt6-declarative which
 
-      - uses: actions/checkout@v4
+      # Pinned to a commit (Dependabot proposes updates), and no token left
+      # in .git/config for the test user to read.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Omarchy's lock screen (upstream master)
         run: |
