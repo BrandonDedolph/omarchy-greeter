@@ -2,6 +2,8 @@
 # The desktop session the login screen and the boot pass start: Omarchy's own
 # (default/splash/login-session, Hyprland under uwsm), or the same command if
 # a later Omarchy moves it.
-own=/usr/share/omarchy/default/splash/login-session
+own=${OMARCHY_GREETER_SPLASH:-/usr/share/omarchy/default/splash}/login-session
 [[ -x $own ]] && exec "$own"
+# greetd clears the session class after PAM; user services check for it.
+export XDG_SESSION_CLASS=user
 exec systemd-cat --identifier=omarchy-session uwsm start -g -1 -e -D Hyprland hyprland.desktop

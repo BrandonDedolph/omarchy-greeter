@@ -18,8 +18,10 @@ local share = os.getenv("OMARCHY_GREETER_SHARE") or "/usr/share/omarchy-greeter"
 local state = os.getenv("OMARCHY_GREETER_STATE") or "/var/lib/omarchy-greeter/greeter"
 
 -- Started first, so a mistake further down can't leave the screen empty.
+-- Always on Wayland: a QT_QPA_PLATFORM=xcb in /etc/environment would leave it
+-- without its layer surface (Omarchy's own login screen does the same).
 hl.on("hyprland.start", function()
-  hl.exec_cmd("quickshell --path " .. share .. "/greeter/shell.qml; hyprctl dispatch 'hl.dsp.exit()'")
+  hl.exec_cmd("QT_QPA_PLATFORM=wayland quickshell --path " .. share .. "/greeter/shell.qml; hyprctl dispatch 'hl.dsp.exit()'")
 end)
 
 try("basics", function()

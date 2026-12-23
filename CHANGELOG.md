@@ -2,6 +2,20 @@
 
 What changed in each release, for the people using it. Newest first.
 
+## Unreleased
+
+For Omarchy 4.6.2: carries over two fixes Omarchy made to its own login. The
+login and lock screens in 2.1.1 need no other changes for it.
+
+- **Fixed:** the login screen could come up broken on computers where
+  `/etc/environment` sets `QT_QPA_PLATFORM=xcb`. It now always runs on
+  Wayland, whatever that setting says.
+- **Fixed:** the backup command that starts the desktop, used only if
+  Omarchy's own is missing, now sets `XDG_SESSION_CLASS=user`. Without it,
+  some background services, such as file search indexing, do not start.
+
+The new login screen takes effect at the next reboot or sign-out.
+
 ## 2.1.1 (2026-12-11)
 
 Hardening, from a security review of the whole project.
