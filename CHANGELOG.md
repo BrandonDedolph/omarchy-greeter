@@ -2,7 +2,7 @@
 
 What changed in each release, for the people using it. Newest first.
 
-## Unreleased
+## 2.1.2 (2026-12-22)
 
 For Omarchy 4.6.2: carries over two fixes Omarchy made to its own login. The
 login and lock screens in 2.1.1 need no other changes for it.
