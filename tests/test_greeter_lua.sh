@@ -24,7 +24,7 @@ check_not "odd name refused" grep -q 'bad;name' <<<"$out"
 check "primary focus wired up" grep -qx 'on monitor.added' <<<"$out"
 check "Ctrl+Alt+Backspace hands over" grep -q "^bind CTRL + ALT + BACKSPACE exec : > .*/handover; hyprctl dispatch" <<<"$out"
 check_not "no Lua errors" grep -q 'skipped' <<<"$out"
-check "starts our login screen" grep -q '^exec quickshell --path /usr/share/omarchy-greeter/greeter/shell.qml' <<<"$out"
+check "starts our login screen, on Wayland" grep -q '^exec QT_QPA_PLATFORM=wayland quickshell --path /usr/share/omarchy-greeter/greeter/shell.qml' <<<"$out"
 
 # Screens off after screen_off seconds without typing (default 120); a key
 # press starts the count again.

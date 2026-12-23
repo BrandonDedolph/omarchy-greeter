@@ -2,6 +2,17 @@
 
 What changed in each release, for the people using it. Newest first.
 
+## Unreleased
+
+Two login fixes Omarchy 4.6.2 made to its own login screen.
+
+- **The login screen always runs on Wayland.** With `QT_QPA_PLATFORM=xcb` in
+  `/etc/environment` it could not draw, and Omarchy's own login screen came
+  up instead after a wait.
+- **The session class is set in the fallback session command too**
+  (`XDG_SESSION_CLASS=user`), so user services that check it, such as file
+  search indexing, start even if Omarchy moves its own session command.
+
 ## 2.1.1 (2026-12-11)
 
 Hardening, from a security review of the whole project.
